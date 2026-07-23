@@ -13,15 +13,28 @@
 
 ## A0 — データセットと探索空間
 
-**Built (予定):** 公開プロセスデータを取得し、入力変数 `X ∈ ℝ^{n×d}` と目的 `y` を定義。
-少量開始のため初期点 `n0`(例 5〜10)と残りをプールに分ける「in-silico BO」設定にする。
-標準化(z-score)と探索空間の境界を確定。
+**Built:** OpenML の Concrete Compressive Strength(`data_id=44959`, clean版)を取得し、
+入力 `X ∈ ℝ^{1030×8}`(配合8変数)と目的 `y`(圧縮強度)を定義。pool-based in-silico BO
+として初期点 `n0=8` を seed=0 でランダム抽出、残り1022点をプールに。探索空間 `bounds` は
+各特徴のデータ範囲(実在候補の包絡)。標準化は A1(GP)側で行うためここでは生 `X` を保存。
+出力 `data/dataset.npz`。実装: `src/00-dataset.py`。
 
-**Observed (TODO):** n=?, d=?, 目的のスケール/ノイズ、初期点の選び方。
+**Observed:**
+- n=1030, d=8。特徴: cement / blast_furnace_slag / fly_ash / water /
+  superplasticizer / coarse_aggregate / fine_aggregate / age。
+- 目的 `y`(強度): min=2.33, max=82.60, mean=35.82, std=16.70(単位 MPa)。
+  スケールが大きく分散も広い → A1 で `y` の標準化(または平均引き)を検討する余地。
+- **初期 n0=8(seed 0)の best_init=66.95 に対し全体 best=82.60、ギャップ +15.65。**
+  つまり BO が埋めるべき伸びしろが 15.65 MPa 明確に存在する(A3/A4 の成否はここで測れる)。
+- age は他が連続量なのに離散的(1,3,7,28,…日)で分布が偏る可能性 → A1 で要確認。
 
-**Decision (TODO):** 最小化/最大化、標準化の要否、離散変数の扱い。
+**Decision:** 最大化問題。pool-based(候補プールから次点選択)= 製造現場の「次の実験選定」に
+対応させる。標準化は代理モデル側の責務とし A0 は生データ+bounds のみ保持(再現性のため
+初期/プール分割インデックスと seed を npz に同梱)。
 
-**Consequence:** A1のカーネル選択と長さスケール初期値に効く。
+**Consequence:** A1 のカーネル長さスケール初期値は標準化後の X 前提で決める。
+`y` の広いスケールは GP のノイズ/信号分散の初期値と獲得関数の改善量スケールに効く。
+best_init→best のギャップ 15.65 が A3/A4 の「BO は何点で到達するか」の評価基準になる。
 
 ---
 
