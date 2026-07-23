@@ -1,0 +1,11 @@
+{
+  "dataset": "concrete",
+  "data_dir": "data",
+  "out_dir": "out",
+  "seed": 0,
+  "n_initial": 8,
+  "budget": 30,
+  "objective": "maximize",
+  "acquisition": "ei",
+  "acq_params": { "xi": 0.01, "kappa": 2.0 }
+}

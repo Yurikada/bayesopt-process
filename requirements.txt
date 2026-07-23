@@ -1,0 +1,11 @@
+# core (自前実装の土台)
+numpy
+scipy
+matplotlib
+pandas
+
+# ハイブリッド検証用(自前実装と突き合わせる基準実装)
+scikit-learn
+# botorch と gpytorch は torch を要するため、A1 の比較段階で任意導入:
+# botorch
+# scikit-optimize
