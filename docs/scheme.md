@@ -126,6 +126,8 @@ A2 の EI/UCB はこの s(x) を素直に使える。点が増える A3 で LML 
 
 ## A4 — ベースラインとサンプル効率
 
+> 📘 実験設定・ベースライン設計の落とし穴・結果の読み方: [`A4-baselines.md`](A4-baselines.md)
+
 **Built:** `04-baselines.py`。BO(EI) / Random / 空間充填(maximin) を同じ予算(15)で回し、
 best-so-far を **20種の初期分割(seed)で平均±1σ** 比較。初期分割は A0 流儀で seed ごとに作り直す
 (「初期運」でなく「手法の差」を測るため)。BOループは A3 の `run_bo` を importlib で再利用。
