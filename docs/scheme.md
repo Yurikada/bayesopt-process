@@ -40,6 +40,8 @@ best_init→best のギャップ 15.65 が A3/A4 の「BO は何点で到達す�
 
 ## A1 — GP代理モデル(自前 ↔ ライブラリ)
 
+> 📘 数式を1行ずつ噛み砕いた解説+図: [`A1-gp-explained.md`](A1-gp-explained.md)
+
 **Built:** `lib/kernels.py`(RBF / Matérn-5/2、両方自前)+ `lib/gp.py`。
 fit = 周辺対数尤度 `log p(y|X) = -½yᵀK⁻¹y - ½log|K| - n/2·log2π` を L-BFGS で最大化して
 `ℓ, σ_f², σ_n²` を推定(K を Cholesky `K=LLᵀ` で分解、多スタートで多峰回避)。
