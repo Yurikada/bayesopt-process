@@ -40,17 +40,31 @@ best_init→best のギャップ 15.65 が A3/A4 の「BO は何点で到達す�
 
 ## A1 — GP代理モデル(自前 ↔ ライブラリ)
 
-**Built (予定):** `lib/kernels.py`(RBF/Matérn)+ `lib/gp.py`。
-fit = 周辺対数尤度の最大化で長さスケール `ℓ`・分散 `σ_f²`・ノイズ `σ_n²` を推定。
-predict = 事後平均 `μ(x)` と事後分散 `s²(x)`。Cholesky で数値安定に解く。
+**Built:** `lib/kernels.py`(RBF / Matérn-5/2、両方自前)+ `lib/gp.py`。
+fit = 周辺対数尤度 `log p(y|X) = -½yᵀK⁻¹y - ½log|K| - n/2·log2π` を L-BFGS で最大化して
+`ℓ, σ_f², σ_n²` を推定(K を Cholesky `K=LLᵀ` で分解、多スタートで多峰回避)。
+predict = 事後平均 `μ*=K_*ᵀα`、事後分散 `s²*=k(x*,x*)-vᵀv`。数式・事後分布は自前、
+最適化ルーチンのみ scipy。初期8点を学習点の統計で z-score 標準化。実装: `src/01-surrogate.py`。
 
-**Observed (TODO):** 自前GP vs `sklearn.GaussianProcessRegressor` / `BoTorch`。
-予測平均の相関、対数尤度、ハイパラの一致。ジッター(nugget)の必要量。
+**Observed:** 自前GP vs `sklearn.GaussianProcessRegressor`(同一標準化データ、プール200点で予測比較)。
+| kernel | 自前 LML | sklearn LML | corr(μ) | corr(s) |
+|---|---|---|---|---|
+| RBF | **−10.417** | **−10.417** | 1.0000 | 1.0000 |
+| Matérn-5/2 | −10.663 | −10.663 | 1.0000 | 1.0000 |
+- **自前実装は sklearn と尤度・予測平均・予測標準偏差まで完全一致** → Cholesky・尤度・事後の
+  数式が正しいことの傍証(ハイブリッド検証の合格)。
+- **RBF の LML が Matérn より高い(−10.417 > −10.663)** → この8点では RBF がわずかに良く説明。
+  ただし n=8/d=8 と点が少なく、A3 で点が増えると逆転しうる(要再確認)。
+- **推定ノイズ `σ_n²` が下限 1e-6 に張り付く(自前・sklearn とも)。** オラクルがほぼ無ノイズな
+  8点なので GP は「ノイズ≒0」を選ぶ。両実装が同じ癖を示すのも一致の証拠。sklearn は
+  ConvergenceWarning(下限接触)を出すが、in-silico の決定論的評価では想定内。
 
-**Decision (TODO):** カーネル(RBF は滑らかすぎる? Matérn-5/2 が実プロセス向き?)、
-ノイズを学習するか固定するか。
+**Decision:** カーネルは **RBF を既定**(LML で上、式が短く A2 の EI 導出も素直)、
+Matérn-5/2 は比較用に併走。ノイズは学習(固定せず)だが、決定論オラクルでは下限に
+張り付くため下限 1e-6 を維持(数値安定のジッター `1e-8·σ_f²` は別途加算)。
 
-**Consequence:** 事後分散の質が獲得関数(A2)の探索behaviorを決める。
+**Consequence:** ノイズ≒0 のため事後分散は「観測点で0・離れると σ_f² へ飽和」の素直な形。
+A2 の EI/UCB はこの s(x) を素直に使える。点が増える A3 で LML のカーネル順位と ℓ を再確認する。
 
 ---
 
