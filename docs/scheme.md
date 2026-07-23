@@ -72,6 +72,8 @@ A2 の EI/UCB はこの s(x) を素直に使える。点が増える A3 で LML 
 
 ## A2 — 獲得関数 EI / UCB / PI
 
+> 📘 EI の導出を1行ずつ噛み砕いた解説+図: [`A2-acquisition.md`](A2-acquisition.md)
+
 **Built:** `lib/acquisition.py`(EI/UCB/PI を閉形式で自前実装)。
 - EI(期待改善): `E[max(0, f(x) − y* − ξ)] = (μ−y*−ξ)Φ(z) + s·φ(z)`, `z=(μ−y*−ξ)/s`。
 - UCB: `μ(x) + κ·s(x)`。 PI(改善確率): `Φ(z)`。
