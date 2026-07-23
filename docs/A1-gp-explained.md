@@ -155,9 +155,9 @@ $\ell,\sigma_f^2,\sigma_n^2$(ハイパーパラメータ)はデータから決�
 **周辺対数尤度**(このハイパラのもとで観測 $\mathbf y$ が出る「もっともらしさ」):
 
 $$
-\log p(\mathbf y\mid X)= \underbrace{-\tfrac12\,\mathbf y^\top (K+\sigma_n^2I)^{-1}\mathbf y}_{\text{(1) データ適合}}
-\;\underbrace{-\tfrac12\log\lvert K+\sigma_n^2I\rvert}_{\text{(2) 複雑さペナルティ}}
-\;\underbrace{-\tfrac n2\log 2\pi}_{\text{(3) 定数}}
+\log p(\mathbf y\mid X)= \underbrace{-\tfrac12\,\mathbf y^\top (K+\sigma_n^2I)^{-1}\mathbf y}_{(1)\ \text{data fit}}
+\;\underbrace{-\tfrac12\log\lvert K+\sigma_n^2I\rvert}_{(2)\ \text{complexity}}
+\;\underbrace{-\tfrac n2\log 2\pi}_{(3)\ \text{const}}
 $$
 
 **3項の意味を噛み砕く:**
