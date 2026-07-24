@@ -109,7 +109,7 @@ A0 の出力サマリ([`00-dataset.py`](../src/00-dataset.py) 末尾の print)�
 後段すべての物差しになる。
 
 $$
-\text{gap} = \underbrace{\max_i y_i}_{\text{global best}} - \underbrace{\max_{i \in \text{init}} y_i}_{\text{best\_init}}
+\text{gap} = \underbrace{\max_i y_i}_{\text{global best}} - \underbrace{\max_{i \in \text{init}} y_i}_{\text{best-init}}
 $$
 
 | 記号 | 値 | 意味 |
