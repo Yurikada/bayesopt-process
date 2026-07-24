@@ -154,6 +154,8 @@ best-so-far を **20種の初期分割(seed)で平均±1σ** 比較。初期分�
 
 ## A5 — バッチ提案・ノイズ・キャリブレーション
 
+> 📘 3拡張(ノイズ・バッチ・較正)の導出と結果: [`A5-noise-batch-calibration.md`](A5-noise-batch-calibration.md)
+
 3サブステージで実施: A5a ノイズ / A5b バッチ / A5c キャリブレーション。
 
 ### A5a — 観測ノイズ(完了, `05a-noise.py`)
