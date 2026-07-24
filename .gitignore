@@ -14,3 +14,7 @@ out/*
 # local
 .env
 config.json
+
+# Agent loader bridges (contain local vault paths — never publish)
+/AGENTS.md
+/CLAUDE.md

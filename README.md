@@ -1,53 +1,67 @@
-# bayesopt-process — 少量実験データのベイズ最適化 (SUPWAT型スタディケース)
+# bayesopt-process — 少量実験データのベイズ最適化
 
-製造・化学プロセスの**公開データ**を題材に、少数の実験点から次の実験条件を提案する
-ベイズ最適化 (Bayesian Optimization, BO) を、`similarity-radar` と同じ
-「番号付きパイプライン + `docs/scheme.md` 設計判断ログ」の型で学びながら実装する。
+製造・化学プロセスの**公開データ**(UCI Concrete Compressive Strength, 1030×8)を仮想実験室とし、
+少数の実験点から次の実験条件を提案する**ベイズ最適化 (Bayesian Optimization, BO)** を、
+ガウス過程・獲得関数の**コアまで framework-free で自前実装**して学ぶスタディケース。
+番号付きパイプライン + `docs/scheme.md`(設計判断ログ) + 数式1行ずつの解説 `docs/A0–A5` の型。
 
-## この学習の狙い(定着ポイント)
+📄 **1枚レポート(図・主張つき, 自己完結HTML)**: [`docs/casestudy.html`](docs/casestudy.html)
 
-- **ガウス過程 (GP) を自前で書く** — RBF/Matérnカーネル、周辺尤度、事後分散まで。
-  「GaussianProcessRegressorを呼んだ」ではなく「何を最適化しているか説明できる」状態にする。
-- **獲得関数 (EI/UCB/PI) を自前で書く** — 探索と活用のトレードオフをコードで掴む。
-- **ハイブリッド検証** — 自前実装 → `BoTorch`/`scikit-optimize` 版と数値を突き合わせ、
-  一致・乖離を `scheme.md` の `Observed` に記録する。
-- **サンプル効率の実証** — ランダム/LHS/グリッド探索を baseline に、BOが少数実験で
-  どれだけ得かを収束曲線で示す。
+## 結果ハイライト
+
+1. **BO は劇的にサンプル効率が高い** — 初期8点から **3実験**で最適配合(強度 82.60)を特定。
+   1022候補のわずか **0.3%**。唯一の最適点に、素朴な Random / 空間充填は届かない。
+2. **ただし優位は問題依存 — 「いつ効くか」を言える** — 低ノイズ・低次元では空間充填との差は
+   中程度(+6MPa)。観測ノイズ下では incumbent 設計を誤ると空間充填に肉薄/逆転する
+   (「BO はノイズに自動で強い」は**反証**)。
+3. **自前実装を独立検証し、落とし穴を診断・修正できる** — 自前GP ↔ sklearn(LML・予測が完全一致)、
+   EI 閉形式 ↔ モンテカルロ積分(400万)、較正曲線で正しさを担保。加えてベースライン設計の
+   孤立点バイアス、予測区間の過信を自分で見つけて修正。
 
 ## パイプライン (`src/`)
 
-| stage | file | 何をするか |
-|---|---|---|
-| A0 | `00-dataset.py`    | 公開データの取得・整形、探索空間 `X` と目的 `y` の定義 |
-| A1 | `01-surrogate.py`  | GP代理モデル(自前 `lib/gp.py` ↔ ライブラリ版) |
-| A2 | `02-acquisition.py`| 獲得関数 EI/UCB/PI(自前 `lib/acquisition.py`) |
-| A3 | `03-loop.py`       | 逐次BOループ: 提案→評価→更新 |
-| A4 | `04-baselines.py`  | Random / LHS / Grid baseline とサンプル効率比較 |
-| A5 | `05-batch-noise.py`| バッチ提案・観測ノイズ・不確実性のキャリブレーション |
-| A6 | `06-report.py`     | ケーススタディHTML/図の生成 → `out/` |
+| stage | file | 何をするか | 解説 |
+|---|---|---|---|
+| A0 | `00-dataset.py`      | pool-based in-silico BO の盤面(初期8点/候補1022点、gap +15.65) | [A0](docs/A0-dataset.md) |
+| A1 | `01-surrogate.py`    | GP代理モデル(自前 `lib/gp.py` ↔ sklearn, 完全一致) | [A1](docs/A1-gp-explained.md) |
+| A2 | `02-acquisition.py`  | 獲得関数 EI/UCB/PI(自前, EI導出 ↔ モンテカルロ) | [A2](docs/A2-acquisition.md) |
+| A3 | `03-loop.py`         | 逐次BOループ(3反復で天井到達) | [A3](docs/A3-loop.md) |
+| A4 | `04-baselines.py`    | Random / 空間充填(maximin) と20seedで効率比較 | [A4](docs/A4-baselines.md) |
+| A5a | `05a-noise.py`      | 観測ノイズ下の推奨質(incumbent 設計が決定的) | [A5](docs/A5-noise-batch-calibration.md) |
+| A5b | `05b-batch.py`      | バッチ提案(Kriging Believer, ラウンド vs 効率) | 〃 |
+| A5c | `05c-calibration.py`| 予測区間の信頼性曲線(較正) | 〃 |
+| A6 | `06-report.py`       | 全図・3主張を1枚HTMLに → [`docs/casestudy.html`](docs/casestudy.html) | — |
+
+図の生成: `figs_a0.py` / `figs_a1.py` / `figs_a2.py` と各段スクリプト → `docs/figs/`。
 
 ## 自前実装ライブラリ (`src/lib/`)
 
-- `kernels.py` — RBF / Matérn カーネル
-- `gp.py` — GP回帰(fit=周辺尤度最大化、predict=事後平均・分散)
-- `acquisition.py` — EI / UCB / PI
-- `doe.py` — Latin Hypercube / Sobol 実験計画
+- `kernels.py` — RBF / Matérn-5/2 カーネル
+- `gp.py` — GP回帰(fit = 周辺尤度最大化 with Cholesky、predict = 事後平均・分散)
+- `acquisition.py` — EI / UCB / PI(標準正規 Φ/φ も自前、s→0 の確定極限に場合分け)
+- `doe.py` — Latin Hypercube / maximin(farthest-point)空間充填
 
-## セットアップ
+## 方法論(ハイブリッド検証)
+
+コア数学は framework-free で自前実装し、確立ライブラリ(sklearn GPR / scipy.stats)や
+独立なモンテカルロ積分と突き合わせて正しさを担保する。一致は正しさの傍証、乖離は理由を
+`docs/scheme.md` の `Observed` に言語化する。
+
+## セットアップ・再現
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate      # Windows PowerShell
+.venv\Scripts\activate            # Windows (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
-python src/00-dataset.py
+python src/00-dataset.py          # データ取得(OpenML) → data/dataset.npz
+python src/01-surrogate.py        # 以降 02.. と各段を順に
+python src/06-report.py           # → docs/casestudy.html
 ```
 
-## データ候補(A0で確定する)
+`data/` と `out/` は生成物のため gitignore(初回に `00-dataset.py` が再生成)。
 
-- UCI: Concrete Compressive Strength(配合→強度、n≈1030、回帰の定番)
-- UCI: Yeast / Combined Cycle Power Plant などプロセス系
-- 目的は「少量サブサンプルで開始し、BOで残りから次点を選ぶ」設定に落とす。
+進捗と設計判断はすべて [`docs/scheme.md`](docs/scheme.md) に記録。
 
-進捗と設計判断はすべて [`docs/scheme.md`](docs/scheme.md) に記録する。
+## License
 
-MIT.
+MIT — see [LICENSE](LICENSE).
