@@ -1,5 +1,9 @@
 # bayesopt-process — 少量実験データのベイズ最適化
 
+**入口:** [ブラウザでケーススタディを読む](https://yurikada.github.io/bayesopt-process/) · [設計判断](docs/scheme.md) · [セットアップ・再現](#セットアップ再現)
+
+公開データの固定候補プールで行う学習用の仮想実験です。実設備で最適条件を確立した結果ではありません。
+
 製造・化学プロセスの**公開データ**(UCI Concrete Compressive Strength, 1030×8)を仮想実験室とし、
 少数の実験点から次の実験条件を提案する**ベイズ最適化 (Bayesian Optimization, BO)** を、
 ガウス過程・獲得関数の**コアまで framework-free で自前実装**して学ぶスタディケース。
@@ -56,7 +60,13 @@ python -m venv .venv
 .venv\Scripts\activate            # Windows (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
 python src/00-dataset.py          # データ取得(OpenML) → data/dataset.npz
-python src/01-surrogate.py        # 以降 02.. と各段を順に
+python src/01-surrogate.py
+python src/02-acquisition.py
+python src/03-loop.py
+python src/04-baselines.py
+python src/05a-noise.py
+python src/05b-batch.py
+python src/05c-calibration.py
 python src/06-report.py           # → docs/casestudy.html
 ```
 
